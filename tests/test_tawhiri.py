@@ -90,6 +90,44 @@ async def test_predict_normalises_longitude():
 
 
 @pytest.mark.asyncio
+async def test_predict_sends_longitude_in_0_360_range():
+    client = TawhiriClient()
+    mock_response = _make_mock_response(SAMPLE_RESPONSE)
+
+    with patch.object(client._client, "get", new_callable=AsyncMock, return_value=mock_response) as mock_get:
+        await client.predict(LAUNCH_PARAMS)
+
+    _, kwargs = mock_get.call_args
+    sent_lon = kwargs["params"]["launch_longitude"]
+    assert 0.0 <= sent_lon <= 360.0
+    assert sent_lon == pytest.approx(358.2)
+
+
+@pytest.mark.asyncio
+async def test_predict_converts_negative_longitude():
+    client = TawhiriClient()
+    mock_response = _make_mock_response(SAMPLE_RESPONSE)
+
+    params = LaunchParams(
+        launch_lat=40.798087,
+        launch_lon=-75.383463,
+        launch_alt_m=0.0,
+        launch_time=datetime(2026, 7, 21, 14, 17, 24, tzinfo=timezone.utc),
+        ascent_rate_mps=5.0,
+        burst_alt_m=30000.0,
+        descent_rate_mps=6.0,
+    )
+
+    with patch.object(client._client, "get", new_callable=AsyncMock, return_value=mock_response) as mock_get:
+        await client.predict(params)
+
+    _, kwargs = mock_get.call_args
+    sent_lon = kwargs["params"]["launch_longitude"]
+    assert 0.0 <= sent_lon <= 360.0
+    assert sent_lon == pytest.approx(284.616537)
+
+
+@pytest.mark.asyncio
 async def test_predict_sets_forecast_cycle():
     client = TawhiriClient()
     mock_response = _make_mock_response(SAMPLE_RESPONSE)
