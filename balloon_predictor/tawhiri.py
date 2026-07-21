@@ -25,9 +25,10 @@ class TawhiriClient:
         await self._client.aclose()
 
     async def predict(self, params: LaunchParams) -> Trajectory:
+        launch_lon_360 = params.launch_lon % 360.0
         payload = {
             "launch_latitude": params.launch_lat,
-            "launch_longitude": params.launch_lon,
+            "launch_longitude": launch_lon_360,
             "launch_altitude": params.launch_alt_m,
             "launch_datetime": params.launch_time.isoformat(),
             "ascent_rate": params.ascent_rate_mps,
